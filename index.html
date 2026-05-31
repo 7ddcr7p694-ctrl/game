@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>시험기간 브레이커 (Exam Breaker) - 인피니트 에디션</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/projectnoonnu/noonfonts_2105_2@1.0/NeoDunggeunmo.css">
+    <style>
+        :root {
+            --bg-main: #f1f2f6;
+            --panel-bg: #ffffff;
+            --text-main: #2f3542;
+            --border-pixel: #2f3542;
+            --accent-purple: #6c5ce7;
+            --accent-pink: #ff7675;
+            --accent-cyan: #00cec9;
+            --accent-yellow: #fffa65;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'NeoDunggeunmo', sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            image-rendering: pixelated;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        header {
+            width: 100%;
+            max-width: 500px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            margin-top: 10px;
+            background: var(--panel-bg);
+            border: 4px solid var(--border-pixel);
+            box-shadow: 4px 4px 0px var(--accent-purple);
+            box-sizing: border-box;
+        }
+
+        .info-box { font-size: 1.1rem; font-weight: bold; }
+        #game-timer { color: #ff4757; font-weight: bold; }
+
+        button {
+            cursor: pointer;
+            font-family: 'NeoDunggeunmo', sans-serif;
+            font-size: 1rem;
+            border: 4px solid var(--border-pixel);
+            background: var(--panel-bg);
+            color: var(--text-main);
+            font-weight: bold;
+            box-shadow: 4px 4px 0px var(--accent-purple);
+            padding: 8px 16px;
+            position: relative;
+            top: 0; left: 0;
+            transition: all 0.05s ease;
+        }
+        
+        button:active {
+            top: 4px; left: 4px;
+            box-shadow: 0px 0px 0px transparent;
+        }
+
+        #history-btn { background: #2ed573; color: white; box-shadow: 4px 4px 0px #218c74; }
+        
+        main {
+            width: 100%;
+            max-width: 500px;
+            padding: 10px 0;
+            text-align: center;
+            box-sizing: border-box;
+        }
+
+        @keyframes viewFadeIn {
+            from { opacity: 0; transform: translateY(12px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .view-section { 
+            display: none; 
+            background: var(--panel-bg);
+            border: 4px solid var(--border-pixel);
+            box-shadow: 6px 6px 0px var(--accent-pink);
+            padding: 25px 20px;
+            margin: 15px;
+            position: relative;
+        }
+        
+        .active-view { 
+            display: block; 
+            animation: viewFadeIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.1) forwards;
+        }
+
+        h2 { color: var(--accent-purple); text-shadow: 1px 1px 0px var(--accent-yellow); }
+        h3 { color: #ff4757; margin-top: 5px; }
+        p { font-size: 0.95rem; line-height: 1.4; color: #57606f; margin: 8px 0; }
+
+        .score-board {
+            display: flex;
+            justify-content: space-around;
+            background: #f1f2f6;
+            padding: 8px;
+            border: 2px solid var(--border-pixel);
+            margin-bottom: 10px;
+            font-size: 1rem;
+        }
+
+        .main-btn { font-size: 1.3rem; padding: 15px 30px; background: var(--accent-yellow); color: var(--text-main); box-shadow: 5px 5px 0px var(--accent-purple); margin-top: 20px; }
+        .back-btn { background: #f1f2f6; box-shadow: 4px 4px 0px #ced6e0; margin-top: 20px; width: 100%; box-sizing: border-box;}
+        
+        .game-card { 
+            width: 100%; 
+            padding: 12px; 
+            margin: 10px 0; 
+            font-size: 1.05rem; 
+            text-align: left;
+            box-sizing: border-box;
+            display: block;
+            background: #ffffff;
+            border-color: var(--border-pixel);
+            box-shadow: 4px 4px 0px var(--accent-cyan);
+            color: var(--text-main);
+        }
+        .game-card:hover { border-color: var(--accent-purple); background: #f8f9fa; }
+
+        /* 📄 클리커 이펙트 스타일 */
+        #exam-container { position: relative; width: 200px; height: 210px; margin: 5px auto; }
+        #exam-zone {
+            width: 130px; height: 160px; background: #ffffff; color: var(--text-main);
+            margin: 15px auto; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            font-size: 4rem; font-weight: bold; border: 4px solid var(--border-pixel);
+            box-shadow: 6px 6px 0px var(--accent-purple); cursor: pointer; position: relative; transition: transform 0.04s, background 0.2s;
+        }
+        #exam-zone:active { transform: scale(0.9); }
+
+        @keyframes shake-mild { 0% { transform: translate(1px, 1px); } 50% { transform: translate(-1px, -1px); } 100% { transform: translate(1px, -1px); } }
+        @keyframes shake-hard { 0% { transform: translate(3px, 2px) rotate(1deg); } 20% { transform: translate(-2px, -3px) rotate(-2deg); } 40% { transform: translate(-3px, 1px) rotate(3deg); } 100% { transform: translate(2px, 2px) rotate(0deg); } }
+        @keyframes shake-extreme { 0% { transform: translate(4px, -3px) rotate(-3deg); } 50% { transform: translate(-4px, 4px) rotate(4deg); } 100% { transform: translate(3px, -2px) rotate(-1deg); } }
+        
+        .shaking-mild { animation: shake-mild 0.1s infinite; }
+        .shaking-hard { animation: shake-hard 0.08s infinite; }
+        .shaking-extreme { animation: shake-extreme 0.05s infinite; }
+
+        .pop-text {
+            position: absolute; font-size: 1.7rem; color: #ff4757; font-weight: bold; pointer-events: none;
+            text-shadow: 2px 2px 0px var(--accent-yellow); animation: floatUp 0.35s ease-out forwards;
+        }
+        @keyframes floatUp { 0% { transform: translateY(0) scale(0.8); opacity: 1; } 100% { transform: translateY(-60px) scale(1.2); opacity: 0; } }
+
+        #next-guide { font-size: 0.95rem; color: var(--text-main); margin-top: 5px; font-weight: bold; background: var(--accent-yellow); padding: 6px 12px; border: 2px solid var(--border-pixel); display: inline-block; }
+        #state-badge { font-size: 1rem; color: #fff; background: var(--accent-purple); padding: 4px 10px; margin-bottom: 5px; display: inline-block; border: 2px solid var(--border-pixel); }
+
+        /* 타겟 탭 가상 보드 */
+        #tap-box {
+            width: 280px; height: 240px; background: #f1f2f6; border: 4px solid var(--border-pixel);
+            margin: 15px auto; position: relative; overflow: hidden;
+        }
+        #target-btn {
+            position: absolute; width: 50px; height: 50px; background: var(--accent-pink);
+            border: 3px solid var(--border-pixel); box-shadow: 2px 2px 0px var(--border-pixel);
+            color: white; font-weight: bold; display: flex; align-items: center; justify-content: center;
+            font-size: 0.9rem; cursor: pointer; border-radius: 50%;
+        }
+
+        /* 🕹️ 가상 조이스틱 */
+        .joystick-container {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 15px;
+            width: 100%;
+        }
+        .joystick-base {
+            width: 120px;
+            height: 120px;
+            background: #ffffff;
+            border: 4px solid var(--border-pixel);
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 4px 4px 0px var(--accent-cyan);
+            touch-action: none;
+        }
+        .joystick-stick {
+            width: 44px;
+            height: 44px;
+            background: var(--accent-purple);
+            border: 4px solid var(--border-pixel);
+            border-radius: 50%;
+            position: absolute;
+            left: 34px;
+            top: 34px;
+            cursor: pointer;
+            box-shadow: inset -3px -3px 0px rgba(0,0,0,0.2);
+        }
+
+        canvas { 
+            background: #ffffff; border: 4px solid var(--border-pixel); margin-top: 10px; 
+            max-width: 100%; display: block; margin-left: auto; margin-right: auto; touch-action: none;
+            box-shadow: 4px 4px 0px var(--accent-cyan);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="info-box">⏳ 시간: <span id="current-time">00:00</span></div>
+        <div class="info-box">👾 패스: <span id="game-timer">10:00</span></div>
+        <button id="history-btn" onclick="showHistory()">📊 기록</button>
+    </header>
+
+    <main>
+        <!-- 1. 공부 모드 -->
+        <section id="study-view" class="view-section active-view">
+            <h2>[ 열 공 모 드 ]</h2>
+            <p>공부하다 지치면 게임 패스를 쪼개어 눈을 식히세요.</p>
+            <p>정각마다 10분씩 자동 충전됩니다.</p>
+            <button class="main-btn" onclick="openGameSelection()">🎮 게임하러 가기</button>
+        </section>
+
+        <!-- 2. 게임 선택창 -->
+        <section id="selection-view" class="view-section">
+            <h2>[ GAME SELECT ]</h2>
+            <button class="game-card" onclick="startGame(1)">📄 1. 시험지 무한 폭파 (인피니트)</button>
+            <button class="game-card" onclick="startGame(2)">👾 2. F학점 피하기 (회피)</button>
+            <button class="game-card" onclick="startGame(3)">🧱 3. 과제 격파 (벽돌깨기)</button>
+            <button class="game-card" onclick="startGame(4)">🦖 4. 픽셀 공룡 점프 (런게임)</button>
+            <button class="game-card" onclick="startGame(5)">🐍 5. 학점 스네이크 (조이스틱 패치)</button>
+            <button class="game-card" onclick="startGame(6)">⚡ 6. A+ 광속 연타 (순발력)</button>
+            <button class="back-btn" onclick="backToStudy()">✍️ 일시정지 후 열공하러 가기</button>
+        </section>
+
+        <!-- 게임 1: 시험지 폭파 (무한 레벨 개편) -->
+        <section id="game-1-view" class="view-section">
+            <h3>[ 📄 EXAM DESTROY ]</h3>
+            <div class="score-board">
+                <div>누적 타격: <span id="click-score" style="color:var(--accent-purple); font-weight:bold;">0</span></div>
+                <div>최고 타격: <span id="high-score-1" style="font-weight:bold;">0</span></div>
+            </div>
+            <div><span id="state-badge">현재 단계: LV.1</span></div>
+            <div id="next-guide">다음 레벨까지: 15번 남음</div>
+            <div id="exam-container">
+                <div id="exam-zone" onclick="clickExam(event)">F</div>
+            </div>
+            <button class="back-btn" onclick="backToSelection()">🎰 게임방 나가기</button>
+        </section>
+
+        <!-- 게임 2: F학점 피하기 -->
+        <section id="game-2-view" class="view-section">
+            <h3>[ 👾 AVOID 'F' ]</h3>
+            <div class="score-board">
+                <div>현재 버틴 시간: <span id="score-2" style="color:var(--accent-purple); font-weight:bold;">0</span></div>
+                <div>최고 기록: <span id="high-score-2" style="font-weight:bold;">0</span></div>
+            </div>
+            <p>좌우로 드래그하여 떨어지는 낙제점을 피하세요!</p>
+            <canvas id="canvas-game-2" width="320" height="320"></canvas>
+            <button class="back-btn" onclick="backToSelection()">🎰 게임방 나가기</button>
+        </section>
+
+        <!-- 게임 3: 과제 격파 -->
+        <section id="game-3-view" class="view-section">
+            <h3>[ 🧱 TASK BREAKOUT ]</h3>
+            <div class="score-board">
+                <div>부순 과제: <span id="score-3" style="color:var(--accent-purple); font-weight:bold;">0</span></div>
+                <div>최고 기록: <span id="high-score-3" style="font-weight:bold;">0</span></div>
+            </div>
+            <p>패들을 드래그하여 공을 튕겨 과제를 부수세요!</p>
+            <canvas id="canvas-game-5" width="360" height="260"></canvas>
+            <button class="back-btn" onclick="backToSelection()">🎰 게임방 나가기</button>
+        </section>
+
+        <!-- 게임 4: 픽셀 공룡 점프 -->
+        <section id="game-4-view" class="view-section">
+            <h3>[ 🦖 T-REX RUNNER ]</h3>
+            <div class="score-board">
+                <div>현재 점수: <span id="dino-score" style="color:var(--accent-pink); font-weight:bold;">0</span></div>
+                <div>최고 기록: <span id="high-score-4" style="font-weight:bold;">0</span></div>
+            </div>
+            <p>화면 터치나 스페이스바로 선인장을 넘으세요!</p>
+            <canvas id="canvas-game-6" width="360" height="180"></canvas>
+            <button class="back-btn" onclick="backToSelection()">🎰 게임방 나가기</button>
+        </section>
+
+        <!-- 게임 5: 학점 스네이크 -->
+        <section id="game-5-view" class="view-section">
+            <h3>[ 🐍 CREDIT SNAKE ]</h3>
+            <div class="score-board">
+                <div>취득 학점: <span id="score-5" style="color:var(--accent-purple); font-weight:bold;">0</span></div>
+                <div>최고 기록: <span id="high-score-5" style="font-weight:bold;">0</span></div>
+            </div>
+            <p>아래 원형 조이스틱을 밀거나 키보드 방향키로 움직이세요!</p>
+            <canvas id="canvas-game-7" width="300" height="240"></canvas>
+            
+            <div class="joystick-container">
+                <div class="joystick-base" id="joy-base">
+                    <div class="joystick-stick" id="joy-stick"></div>
+                </div>
+            </div>
+
+            <button class="back-btn" onclick="backToSelection()">🎰 게임방 나가기</button>
+        </section>
+
+        <!-- 게임 6: A+ 광속 연타 -->
+        <section id="game-6-view" class="view-section">
+            <h3>[ ⚡ QUICK TAP A+ ]</h3>
+            <div class="score-board">
+                <div>제한 시간: <span id="tap-timer" style="color:red; font-weight:bold;">10.0</span>s</div>
+                <div>연타 횟수: <span id="score-6" style="color:var(--accent-purple); font-weight:bold;">0</span></div>
+                <div>최고 기록: <span id="high-score-6" style="font-weight:bold;">0</span></div>
+            </div>
+            <p>박스 내부에 무작위로 순간이동하는 A+를 빠르게 누르세요!</p>
+            <div id="tap-box">
+                <div id="target-btn" onclick="hitTarget()">A+</div>
+            </div>
+            <button class="back-btn" onclick="backToSelection()">🎰 게임방 나가기</button>
+        </section>
+    </main>
+
+    <script>
+        // --- 코어 시스템 변수 ---
+        let remainingGameTime = 600; 
+        let currentHour = new Date().getHours();
+        let gameTimerInterval = null;
+        let activeGameNumber = 0;
+        let gameLoopId = null;
+
+        let userHistory = JSON.parse(localStorage.getItem('studyGameHistory_v3')) || {
+            totalPlayCount: 0, totalPlayTime: 0,
+            highScores: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 }
+        };
+
+        window.onload = function() {
+            setInterval(() => {
+                const now = new Date();
+                document.getElementById('current-time').innerText = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+                if (now.getHours() !== currentHour) {
+                    currentHour = now.getHours();
+                    remainingGameTime = 600;
+                    updateTimerDisplay();
+                    alert(`🔔 정각! 게임 패스가 가득 채워졌습니다.`);
+                }
+            }, 1000);
+            updateTimerDisplay();
+            
+            window.addEventListener('keydown', (e) => {
+                if(e.code === "Space" && activeGameNumber === 4) { triggerDinoJump(); e.preventDefault(); }
+                if(activeGameNumber === 5) {
+                    if(e.key === "ArrowUp") changeSnakeDir(0, -1);
+                    if(e.key === "ArrowDown") changeSnakeDir(0, 1);
+                    if(e.key === "ArrowLeft") changeSnakeDir(-1, 0);
+                    if(e.key === "ArrowRight") changeSnakeDir(1, 0);
+                }
+            });
+
+            setupJoystick();
+        };
+
+        function updateTimerDisplay() {
+            const min = Math.floor(remainingGameTime / 60);
+            const sec = remainingGameTime % 60;
+            document.getElementById('game-timer').innerText = `${String(min).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
+        }
+
+        function changeView(targetId) {
+            document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active-view'));
+            document.getElementById(targetId).classList.add('active-view');
+        }
+
+        function openGameSelection() {
+            if (remainingGameTime <= 0) return alert("패스를 모두 소모했습니다! 정각에 충전됩니다.");
+            changeView('selection-view');
+        }
+
+        function backToSelection() {
+            stopAllGameLoops();
+            changeView('selection-view');
+        }
+
+        function backToStudy() {
+            clearInterval(gameTimerInterval);
+            gameTimerInterval = null;
+            stopAllGameLoops();
+            userHistory.totalPlayCount++;
+            saveData();
+            changeView('study-view');
+        }
+
+        function stopAllGameLoops() {
+            if(gameLoopId) cancelAnimationFrame(gameLoopId);
+            if(snakeInterval) clearInterval(snakeInterval);
+            if(tapTimerInterval) clearInterval(tapTimerInterval);
+            activeGameNumber = 0;
+        }
+
+        function startPassTimer() {
+            if (!gameTimerInterval) {
+                gameTimerInterval = setInterval(() => {
+                    remainingGameTime--;
+                    userHistory.totalPlayTime++;
+                    updateTimerDisplay();
+                    if (remainingGameTime <= 0) {
+                        alert("⏰ 시간 종료! 다시 집중할 시간입니다.");
+                        backToStudy();
+                    }
+                }, 1000);
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('studyGameHistory_v3', JSON.stringify(userHistory));
+        }
+
+        function displayHighScore(num) {
+            let score = userHistory.highScores[num] || 0;
+            let el = document.getElementById(`high-score-${num}`);
+            if(el) el.innerText = score;
+        }
+
+        // 실시간 연동용 스코어 갱신 (더 이상 alert 창을 매 클릭 띄우지 않음)
+        function checkAndSetHighScoreSilent(num, currentScore) {
+            let previousHigh = userHistory.highScores[num] || 0;
+            if(currentScore > previousHigh) {
+                userHistory.highScores[num] = currentScore;
+                saveData();
+                displayHighScore(num);
+            }
+        }
+
+        function startGame(gameNum) {
+            changeView(`game-${gameNum}-view`);
+            activeGameNumber = gameNum;
+            startPassTimer();
+            displayHighScore(gameNum);
+
+            if(gameNum === 1) initGame1();
+            if(gameNum === 2) initGame2();
+            if(gameNum === 3) initGame3();
+            if(gameNum === 4) initGame4();
+            if(gameNum === 5) initGame5();
+            if(gameNum === 6) initGame6();
+        }
+
+        function showHistory() {
+            const m = Math.floor(userHistory.totalPlayTime / 60);
+            const s = userHistory.totalPlayTime % 60;
+            alert(`📊 [스트레스 해소 로그]\n- 오락실 진입: ${userHistory.totalPlayCount}회\n- 총 일탈 시간: ${m}분 ${s}초`);
+        }
+
+        function handleTouchMove(e, canvas, targetObj) {
+            if(e.touches.length > 0) {
+                const rect = canvas.getBoundingClientRect();
+                const touchX = e.touches[0].clientX - rect.left;
+                targetObj.x = touchX - targetObj.width / 2;
+                if(targetObj.x < 0) targetObj.x = 0;
+                if(targetObj.x > canvas.width - targetObj.width) targetObj.x = canvas.width - targetObj.width;
+            }
+        }
+
+        // ==========================================
+        // 🕹️ 가상 조이스틱
+        // ==========================================
+        function setupJoystick() {
+            const base = document.getElementById('joy-base');
+            const stick = document.getElementById('joy-stick');
+            let joystickActive = false;
+
+            function handleJoystickMove(clientX, clientY) {
+                const baseRect = base.getBoundingClientRect();
+                const centerX = baseRect.left + baseRect.width / 2;
+                const centerY = baseRect.top + baseRect.height / 2;
+                
+                const deltaX = clientX - centerX;
+                const deltaY = clientY - centerY;
+                const distance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+                const maxRadius = baseRect.width / 2 - 22;
+
+                let moveX = deltaX;
+                let moveY = deltaY;
+
+                if (distance > maxRadius) {
+                    moveX = (deltaX / distance) * maxRadius;
+                    moveY = (deltaY / distance) * maxRadius;
+                }
+
+                stick.style.transform = `translate(${moveX}px, ${moveY}px)`;
+
+                if (distance > 15 && activeGameNumber === 5) {
+                    const angle = Math.atan2(deltaY, deltaX) * (180 / Math.PI);
+                    if (angle >= -45 && angle < 45) changeSnakeDir(1, 0);       
+                    else if (angle >= 45 && angle < 135) changeSnakeDir(0, 1);   
+                    else if (angle >= -135 && angle < -45) changeSnakeDir(0, -1);
+                    else changeSnakeDir(-1, 0);                                  
+                }
+            }
+
+            base.addEventListener('touchstart', (e) => {
+                joystickActive = true;
+                handleJoystickMove(e.touches[0].clientX, e.touches[0].clientY);
+            });
+            window.addEventListener('touchmove', (e) => {
+                if (!joystickActive) return;
+                handleJoystickMove(e.touches[0].clientX, e.touches[0].clientY);
+            }, { passive: false });
+            window.addEventListener('touchend', () => {
+                joystickActive = false;
+                stick.style.transform = `translate(0px, 0px)`;
+            });
+            base.addEventListener('mousedown', (e) => {
+                joystickActive = true;
+                handleJoystickMove(e.clientX, e.clientY);
+            });
+            window.addEventListener('mousemove', (e) => {
+                if (joystickActive) handleJoystickMove(e.clientX, e.clientY);
+            });
+            window.addEventListener('mouseup', () => {
+                joystickActive = false;
+                stick.style.transform = `translate(0px, 0px)`;
+            });
+        }
+
+        // ==========================================
+        // 📄 미니게임 1: 시험지 폭파 (무한 레벨 패치 시스템)
+        // ==========================================
+        let clickCount = 0;
+        let currentLevel = 1;
+        let clicksInCurrentLevel = 0;
+        let clicksRequiredForNextLevel = 15; // 첫 레벨 목표치
+
+        function initGame1() {
+            clickCount = 0;
+            currentLevel = 1;
+            clicksInCurrentLevel = 0;
+            clicksRequiredForNextLevel = 15;
+            
+            document.getElementById('click-score').innerText = clickCount;
+            updateExamUI();
+        }
+
+        function clickExam(event) {
+            clickCount++;
+            clicksInCurrentLevel++;
+            
+            document.getElementById('click-score').innerText = clickCount;
+            
+            // 파티클 +1 팝업 생성
+            const container = document.getElementById('exam-container');
+            const zone = document.getElementById('exam-zone');
+            const pop = document.createElement('div');
+            pop.className = 'pop-text';
+            pop.style.left = (zone.offsetLeft + (event.offsetX || 40)) + 'px';
+            pop.style.top = (zone.offsetTop + (event.offsetY || 60) - 20) + 'px';
+            pop.innerText = `+1`;
+            container.appendChild(pop);
+            setTimeout(() => pop.remove(), 350);
+
+            // 실시간 하이스코어 반영 (알림 배제)
+            checkAndSetHighScoreSilent(1, clickCount);
+
+            // 레벨업 조건 충족 프로세스
+            if (clicksInCurrentLevel >= clicksRequiredForNextLevel) {
+                currentLevel++;
+                clicksInCurrentLevel = 0;
+                // 다음 단계 필요 요구량 설계 (단계별로 5회씩 기하급수 추가 설계)
+                clicksRequiredForNextLevel = 15 + (currentLevel - 1) * 5;
+            }
+
+            updateExamUI();
+        }
+
+        function updateExamUI() {
+            const zone = document.getElementById('exam-zone');
+            const badge = document.getElementById('state-badge');
+            const guide = document.getElementById('next-guide');
+
+            badge.innerText = `현재 단계: LV.${currentLevel}`;
+            guide.innerText = `다음 레벨까지: ${clicksRequiredForNextLevel - clicksInCurrentLevel}번 남음`;
+
+            // 모든 애니메이션 클래스 초기 제거 후 분기 처리
+            zone.classList.remove('shaking-mild', 'shaking-hard', 'shaking-extreme');
+
+            // 무한 루프 시각 매핑 테이블 설계 (비주얼 분기)
+            if (currentLevel === 1) {
+                zone.innerText = 'F'; zone.style.background = '#ffffff';
+            } else if (currentLevel === 2) {
+                zone.innerText = '📄'; zone.style.background = '#ffeaa7';
+            } else if (currentLevel === 3) {
+                zone.innerText = '✂️'; zone.style.background = '#ff7675'; zone.classList.add('shaking-mild');
+            } else if (currentLevel === 4) {
+                zone.innerText = '🔥'; zone.style.background = '#fdcb6e'; zone.classList.add('shaking-hard');
+            } else if (currentLevel === 5) {
+                zone.innerText = '✨'; zone.style.background = '#55efc4'; zone.classList.add('shaking-extreme');
+            } else {
+                // 6단계 이후 무한 모드 전용 데코레이션 로직
+                const infinityEmojis = ['💥', '🌌', '⚡', '🪐', '🔱', '👾', '👑'];
+                const infinityColors = ['#a29bfe', '#e84393', '#00cec9', '#ffeaa7', '#2d3436', '#6c5ce7'];
+                
+                // 레벨 번호 기준 인덱스 래핑
+                zone.innerText = infinityEmojis[(currentLevel - 6) % infinityEmojis.length];
+                zone.style.background = infinityColors[(currentLevel - 6) % infinityColors.length];
+                zone.classList.add('shaking-extreme');
+                badge.innerText = `현재 단계: LV.${currentLevel} (무한 궤도)`;
+            }
+        }
+
+        // ==========================================
+        // 👾 미니게임 2: F학점 피하기
+        // ==========================================
+        let canvas2, ctx2, player2, items2, score2;
+        function initGame2() {
+            canvas2 = document.getElementById('canvas-game-2');
+            ctx2 = canvas2.getContext('2d');
+            player2 = { x: 145, y: 285, width: 25, height: 25 };
+            items2 = [];
+            score2 = 0;
+            
+            canvas2.onmousemove = (e) => { const rect = canvas2.getBoundingClientRect(); player2.x = e.clientX - rect.left - player2.width/2; };
+            canvas2.ontouchmove = (e) => { handleTouchMove(e, canvas2, player2); };
+            canvas2.ontouchstart = (e) => { handleTouchMove(e, canvas2, player2); };
+            loopGame2();
+        }
+
+        function loopGame2() {
+            if(activeGameNumber !== 2) return;
+            ctx2.clearRect(0, 0, canvas2.width, canvas2.height);
+            score2++;
+            document.getElementById('score-2').innerText = score2;
+
+            ctx2.fillStyle = '#6c5ce7';
+            ctx2.fillRect(player2.x, player2.y, player2.width, player2.height);
+
+            if(Math.random() < 0.07) items2.push({ x: Math.random()*(canvas2.width-20), y: -10, size: 16 });
+            
+            ctx2.fillStyle = '#ff4757';
+            ctx2.font = 'bold 19px "NeoDunggeunmo"';
+            for(let i=items2.length-1; i>=0; i--) {
+                items2[i].y += 5;
+                ctx2.fillText('F', items2[i].x, items2[i].y);
+
+                if(items2[i].x < player2.x + player2.width && items2[i].x + items2[i].size > player2.x &&
+                   items2[i].y - items2[i].size < player2.y + player2.height && items2[i].y > player2.y) {
+                    alert(`👾 GAME OVER 👾\n기록: ${score2}점`);
+                    if(score2 > userHistory.highScores[2]) {
+                        userHistory.highScores[2] = score2; saveData(); displayHighScore(2);
+                    }
+                    items2 = []; initGame2(); return;
+                }
+                if(items2[i].y > canvas2.height) items2.splice(i, 1);
+            }
+            gameLoopId = requestAnimationFrame(loopGame2);
+        }
+
+        // ==========================================
+        // 🧱 미니게임 3: 과제 격파
+        // ==========================================
+        let canvas3, ctx3, ball3, paddle3, bricks3, score3;
+        function initGame3() {
+            canvas3 = document.getElementById('canvas-game-5');
+            ctx3 = canvas3.getContext('2d');
+            ball3 = { x: canvas3.width/2, y: canvas3.height-35, dx: 3.5, dy: -3.5, size: 9 };
+            paddle3 = { h: 12, width: 75, x: (canvas3.width-75)/2 };
+            bricks3 = [];
+            score3 = 0;
+            document.getElementById('score-3').innerText = score3;
+
+            for(let c=0; c<5; c++) {
+                bricks3[c] = [];
+                for(let r=0; r<3; r++) bricks3[c][r] = { x: 0, y: 0, status: 1 };
+            }
+            canvas3.onmousemove = (e) => { const rect = canvas3.getBoundingClientRect(); paddle3.x = e.clientX - rect.left - paddle3.width/2; };
+            canvas3.ontouchmove = (e) => { handleTouchMove(e, canvas3, paddle3); };
+            canvas3.ontouchstart = (e) => { handleTouchMove(e, canvas3, paddle3); };
+            loopGame3();
+        }
+
+        function loopGame3() {
+            if(activeGameNumber !== 3) return;
+            ctx3.clearRect(0, 0, canvas3.width, canvas3.height);
+
+            const rowColors = ['#ff7675', '#ffa502', '#00cec9'];
+            let remainingBricks = 0;
+            for(let c=0; c<5; c++) {
+                for(let r=0; r<3; r++) {
+                    if(bricks3[c][r].status === 1) {
+                        remainingBricks++;
+                        let bX = (c * (65 + 6)) + 12; let bY = (r * (18 + 8)) + 25;
+                        bricks3[c][r].x = bX; bricks3[c][r].y = bY;
+                        ctx3.fillStyle = rowColors[r]; ctx3.fillRect(bX, bY, 65, 18);
+                        ctx3.strokeStyle = '#2f3542'; ctx3.strokeRect(bX, bY, 65, 18);
+                    }
+                }
+            }
+
+            if(remainingBricks === 0) {
+                alert("🏆 완벽 격파! 판을 리셋합니다.");
+                for(let c=0; c<5; c++) for(let r=0; r<3; r++) bricks3[c][r].status = 1;
+            }
+
+            ctx3.fillStyle = '#6c5ce7'; ctx3.fillRect(ball3.x, ball3.y, ball3.size, ball3.size);
+            ctx3.fillStyle = '#2f3542'; ctx3.fillRect(paddle3.x, canvas3.height-paddle3.h - 5, paddle3.width, paddle3.h);
+
+            if(ball3.x + ball3.dx > canvas3.width - ball3.size || ball3.x + ball3.dx < 0) ball3.dx = -ball3.dx;
+            if(ball3.y + ball3.dy < 0) ball3.dy = -ball3.dy;
+            else if(ball3.y + ball3.dy > canvas3.height - paddle3.h - 10) {
+                if(ball3.x > paddle3.x && ball3.x < paddle3.x + paddle3.width) { ball3.dy = -ball3.dy; } 
+                else if(ball3.y > canvas3.height) {
+                    alert(`🧱 GAME OVER 🧱\n깬 과제 개수: ${score3}개`);
+                    if(score3 > userHistory.highScores[3]) { userHistory.highScores[3] = score3; saveData(); displayHighScore(3); }
+                    initGame3(); return;
+                }
+            }
+
+            for(let c=0; c<5; c++) {
+                for(let r=0; r<3; r++) {
+                    let b = bricks3[c][r];
+                    if(b.status === 1 && ball3.x > b.x && ball3.x < b.x+65 && ball3.y > b.y && ball3.y < b.y+18) {
+                        ball3.dy = -ball3.dy; b.status = 0; score3++;
+                        document.getElementById('score-3').innerText = score3;
+                    }
+                }
+            }
+            ball3.x += ball3.dx; ball3.y += ball3.dy;
+            gameLoopId = requestAnimationFrame(loopGame3);
+        }
+
+        // ==========================================
+        // 🦖 미니게임 4: 픽셀 공룡 점프
+        // ==========================================
+        let canvas4, ctx4, dino, obstacles, dinoScore, spawnTimer;
+        function initGame4() {
+            canvas4 = document.getElementById('canvas-game-6');
+            ctx4 = canvas4.getContext('2d');
+            dinoScore = 0; spawnTimer = 0;
+            dino = { x: 30, y: 140, width: 22, height: 25, jumping: false, gravity: 0.6, velocity: 0, jumpForce: -9.5, groundY: 140 };
+            obstacles = [];
+            canvas4.onmousedown = () => triggerDinoJump();
+            canvas4.ontouchstart = (e) => { triggerDinoJump(); e.preventDefault(); };
+            loopGame4();
+        }
+
+        function triggerDinoJump() {
+            if (!dino.jumping) { dino.velocity = dino.jumpForce; dino.jumping = true; }
+        }
+
+        function loopGame4() {
+            if(activeGameNumber !== 4) return;
+            ctx4.clearRect(0, 0, canvas4.width, canvas4.height);
+            
+            dinoScore++;
+            let currentDinoScore = Math.floor(dinoScore / 5);
+            document.getElementById('dino-score').innerText = currentDinoScore;
+
+            ctx4.strokeStyle = '#2f3542'; ctx4.lineWidth = 3;
+            ctx4.beginPath(); ctx4.moveTo(0, 165); ctx4.lineTo(canvas4.width, 165); ctx4.stroke();
+
+            dino.velocity += dino.gravity; dino.y += dino.velocity;
+            if(dino.y >= dino.groundY) { dino.y = dino.groundY; dino.jumping = false; dino.velocity = 0; }
+
+            ctx4.fillStyle = '#2f3542';
+            ctx4.fillRect(dino.x, dino.y, dino.width, dino.height);
+
+            spawnTimer++;
+            if(spawnTimer > Math.random() * 40 + 65) {
+                obstacles.push({ x: canvas4.width, y: 135, width: 15, height: 30, speed: 5 + (currentDinoScore / 200) });
+                spawnTimer = 0;
+            }
+
+            ctx4.fillStyle = '#2ed573';
+            for(let i = obstacles.length - 1; i >= 0; i--) {
+                let obs = obstacles[i]; obs.x -= obs.speed;
+                ctx4.fillRect(obs.x, obs.y, obs.width, obs.height);
+
+                if (dino.x < obs.x + obs.width && dino.x + dino.width > obs.x &&
+                    dino.y < obs.y + obs.height && dino.y + dino.height > obs.y) {
+                    alert(`🦖 GAME OVER 🦖\n점수: ${currentDinoScore}점`);
+                    if(currentDinoScore > userHistory.highScores[4]) { userHistory.highScores[4] = currentDinoScore; saveData(); displayHighScore(4); }
+                    initGame4(); return;
+                }
+                if(obs.x + obs.width < 0) obstacles.splice(i, 1);
+            }
+            gameLoopId = requestAnimationFrame(loopGame4);
+        }
+
+        // ==========================================
+        // 🐍 미니게임 5: 학점 스네이크
+        // ==========================================
+        let canvas5, ctx5, snake, snakeFood, snakeDir, snakeScore, snakeInterval;
+        const gridSize = 15;
+
+        function initGame5() {
+            canvas5 = document.getElementById('canvas-game-7');
+            ctx5 = canvas5.getContext('2d');
+            snake = [{x: 5, y: 5}, {x: 4, y: 5}];
+            snakeDir = {x: 1, y: 0};
+            snakeScore = 0;
+            document.getElementById('score-5').innerText = snakeScore;
+            spawnSnakeFood();
+            
+            if(snakeInterval) clearInterval(snakeInterval);
+            snakeInterval = setInterval(loopGame5, 200); // 200ms 속도 패치 유지
+        }
+
+        function spawnSnakeFood() {
+            snakeFood = {
+                x: Math.floor(Math.random() * (canvas5.width / gridSize)),
+                y: Math.floor(Math.random() * (canvas5.height / gridSize))
+            };
+        }
+
+        function changeSnakeDir(x, y) {
+            if((x === -snakeDir.x && x !== 0) || (y === -snakeDir.y && y !== 0)) return;
+            snakeDir = {x: x, y: y};
+        }
+
+        function loopGame5() {
+            if(activeGameNumber !== 5) return;
+            const head = {x: snake[0].x + snakeDir.x, y: snake[0].y + snakeDir.y};
+
+            if(head.x < 0 || head.x >= canvas5.width/gridSize || head.y < 0 || head.y >= canvas5.height/gridSize) {
+                gameOverSnake(); return;
+            }
+            for(let cell of snake) {
+                if(head.x === cell.x && head.y === cell.y) { gameOverSnake(); return; }
+            }
+
+            snake.unshift(head);
+
+            if(head.x === snakeFood.x && head.y === snakeFood.y) {
+                snakeScore += 10;
+                document.getElementById('score-5').innerText = snakeScore;
+                spawnSnakeFood();
+            } else {
+                snake.pop();
+            }
+
+            ctx5.clearRect(0, 0, canvas5.width, canvas5.height);
+            ctx5.fillStyle = '#ff4757';
+            ctx5.font = 'bold 12px "NeoDunggeunmo"';
+            ctx5.fillText('A', snakeFood.x * gridSize + 2, snakeFood.y * gridSize + 12);
+
+            ctx5.fillStyle = '#6c5ce7';
+            snake.forEach((cell) => {
+                ctx5.fillRect(cell.x * gridSize, cell.y * gridSize, gridSize-1, gridSize-1);
+            });
+        }
+
+        function gameOverSnake() {
+            alert(`🐍 GAME OVER 🐍\n획득 점수: ${snakeScore}점`);
+            if(snakeScore > userHistory.highScores[5]) { userHistory.highScores[5] = snakeScore; saveData(); displayHighScore(5); }
+            initGame5();
+        }
+
+        // ==========================================
+        // ⚡ 미니게임 6: A+ 광속 연타
+        // ==========================================
+        let tapScore, tapTimeLeft, tapTimerInterval;
+        const tapBox = document.getElementById('tap-box');
+        const targetBtn = document.getElementById('target-btn');
+
+        function initGame6() {
+            tapScore = 0; tapTimeLeft = 10.0;
+            document.getElementById('score-6').innerText = tapScore;
+            document.getElementById('tap-timer').innerText = tapTimeLeft.toFixed(1);
+            moveTarget();
+
+            if(tapTimerInterval) clearInterval(tapTimerInterval);
+            tapTimerInterval = setInterval(() => {
+                tapTimeLeft -= 0.1;
+                if(tapTimeLeft <= 0) {
+                    tapTimeLeft = 0; clearInterval(tapTimerInterval);
+                    alert(`⚡ 타임업! 최종 연타 수: ${tapScore}회`);
+                    if(tapScore > userHistory.highScores[6]) { userHistory.highScores[6] = tapScore; saveData(); displayHighScore(6); }
+                    initGame6();
+                }
+                document.getElementById('tap-timer').innerText = tapTimeLeft.toFixed(1);
+            }, 100);
+        }
+
+        function moveTarget() {
+            const maxX = tapBox.clientWidth - targetBtn.clientWidth;
+            const maxY = tapBox.clientHeight - targetBtn.clientHeight;
+            targetBtn.style.left = Math.floor(Math.random() * maxX) + 'px';
+            targetBtn.style.top = Math.floor(Math.random() * maxY) + 'px';
+        }
+
+        function hitTarget() {
+            if(activeGameNumber !== 6 || tapTimeLeft <= 0) return;
+            tapScore++;
+            document.getElementById('score-6').innerText = tapScore;
+            moveTarget();
+        }
+    </script>
+</body>
+</html>
